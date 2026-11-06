@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 import { type Column, DataTable } from '@/components/list';
 import { buttonStyles } from '@/components/ui/button';
-import { db } from '@/modules/core';
-import { type BatchCardDto, getBatch } from '@/modules/platform';
+import { db, env } from '@/modules/core';
+import { type BatchCardDto, cardUrl, getBatch } from '@/modules/platform';
 
 import { CardStatusBadge } from '../../cards/status-badge';
 import { requireAdmin } from '../../current';
@@ -18,7 +18,7 @@ type Props = Readonly<{ params: Promise<{ id: string }> }>;
 
 const dateFormat = new Intl.DateTimeFormat('bg-BG', { dateStyle: 'medium' });
 
-const COLUMNS: readonly Column<BatchCardDto>[] = [
+const columns = (urlBase: string): readonly Column<BatchCardDto>[] => [
   {
     key: 'id',
     header: 'Карта',
@@ -33,7 +33,14 @@ const COLUMNS: readonly Column<BatchCardDto>[] = [
     key: 'code',
     header: 'Код',
     className: 'font-mono',
-    cell: (card) => card.activationCode,
+    cell: (card) => (
+      <>
+        {card.activationCode}
+        <span className="text-text-muted block text-xs break-all select-all">
+          {cardUrl(urlBase, card.id)}
+        </span>
+      </>
+    ),
   },
   {
     key: 'status',
@@ -62,6 +69,7 @@ export default async function BatchPage(props: Props) {
   if (batch === null) notFound();
   const written = batch.cards.filter((card) => card.status !== 'blank').length;
   const active = batch.cards.filter((card) => card.status === 'active').length;
+  const { CARD_URL_BASE, APP_URL } = env();
 
   return (
     <main className="flex flex-col gap-6 px-6 py-10">
@@ -94,7 +102,7 @@ export default async function BatchPage(props: Props) {
 
       <DataTable
         caption={`Карти в партида ${batch.name}`}
-        columns={COLUMNS}
+        columns={columns(CARD_URL_BASE ?? APP_URL)}
         rows={batch.cards}
         rowKey={(card) => card.id}
       />
