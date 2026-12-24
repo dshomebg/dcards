@@ -1,17 +1,16 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { FormActions, FormLayout } from '@/components/form';
 import type { ProfileEditDto } from '@/modules/platform';
 
-import { saveProfileAction } from './actions';
-import { DeleteProfile } from './delete-profile';
+import type { SaveProfileResult } from './actions';
 import { LinksFields } from './links-fields';
 import { ProfileFields } from './profile-fields';
-import { ProfileImages } from './profile-images';
+import { type ProfileImageActions, ProfileImages } from './profile-images';
 import { type EditorPlan, ProfilePreview } from './profile-preview';
 import {
   profileFormSchema,
@@ -19,15 +18,35 @@ import {
   toFormValues,
 } from './schema';
 
+/** Клиентът и админът имат различни пазачи — затова action-ите идват отвън. */
+export interface ProfileEditorActions extends ProfileImageActions {
+  readonly save: (
+    profileId: string,
+    values: ProfileFormValues,
+  ) => Promise<SaveProfileResult>;
+}
+
 interface Props {
   readonly profile: ProfileEditDto;
   /** Изчислен на сървъра от плана на org-а — клиентът не тълкува `plan`. */
   readonly plan: EditorPlan;
   readonly appName: string;
   readonly appUrl: string;
+  readonly actions: ProfileEditorActions;
+  readonly back: { readonly href: string; readonly label: string };
+  /** „Опасна зона" — само в `/app`; админът не изтрива чужд профил. */
+  readonly dangerZone?: ReactNode;
 }
 
-export function ProfileEditor({ profile, plan, appName, appUrl }: Props) {
+export function ProfileEditor({
+  profile,
+  plan,
+  appName,
+  appUrl,
+  actions,
+  back,
+  dangerZone,
+}: Props) {
   // Последно записаното: превюто ползва неговия slug, „Отказ" връща към него.
   const [saved, setSaved] = useState(profile);
   const [formError, setFormError] = useState<string | null>(null);
@@ -48,7 +67,7 @@ export function ProfileEditor({ profile, plan, appName, appUrl }: Props) {
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     setStatus(undefined);
-    const result = await saveProfileAction(saved.id, values);
+    const result = await actions.save(saved.id, values);
     if (!result.ok) {
       setFormError(result.message);
       return;
@@ -68,7 +87,7 @@ export function ProfileEditor({ profile, plan, appName, appUrl }: Props) {
     <FormLayout
       title={`${saved.firstName} ${saved.lastName}`}
       subtitle="Промените се виждат в превюто веднага, на страницата — след записване."
-      back={{ href: '/app', label: 'Назад към профилите' }}
+      back={back}
       error={formError}
       actions={
         <FormActions
@@ -95,6 +114,7 @@ export function ProfileEditor({ profile, plan, appName, appUrl }: Props) {
             profileId={saved.id}
             photoKey={saved.photoKey}
             logoKey={saved.logoKey}
+            actions={actions}
             onChange={(kind, key) =>
               setSaved((prev) => ({ ...prev, [`${kind}Key`]: key }))
             }
@@ -105,7 +125,7 @@ export function ProfileEditor({ profile, plan, appName, appUrl }: Props) {
             hasLogo={saved.logoKey !== null}
           />
           <LinksFields form={form} maxLinks={plan.maxLinks} />
-          <DeleteProfile profileId={saved.id} />
+          {dangerZone}
         </form>
 
         <ProfilePreview

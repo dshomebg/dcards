@@ -291,7 +291,7 @@ describe('register', () => {
       }),
     );
     expect(verification.issueVerificationUrl).toHaveBeenCalledWith(
-      MEMBER_ID,
+      expect.objectContaining({ id: MEMBER_ID }),
       'http://localhost:3100',
     );
     expect(session.createSession).toHaveBeenCalledWith({

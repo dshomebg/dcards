@@ -5,7 +5,8 @@ import type { DbExecutor } from '@/modules/core';
 import type { User } from './user.schema';
 
 const verification = vi.hoisted(() => ({
-  readVerificationToken: vi.fn<(token: string) => Promise<string | null>>(),
+  readVerificationToken:
+    vi.fn<(token: string) => Promise<{ id: string; email: string } | null>>(),
   consumeVerificationToken: vi.fn(() => Promise.resolve()),
 }));
 const repository = vi.hoisted(() => ({
@@ -34,7 +35,9 @@ const row: User = {
 
 describe('verifyEmailByToken', () => {
   beforeEach(() => {
-    verification.readVerificationToken.mockReset().mockResolvedValue(USER_ID);
+    verification.readVerificationToken
+      .mockReset()
+      .mockResolvedValue({ id: USER_ID, email: 'k@x.bg' });
     verification.consumeVerificationToken.mockClear();
     repository.markEmailVerified.mockReset().mockResolvedValue(true);
     repository.findById.mockReset().mockResolvedValue(row);
@@ -42,7 +45,11 @@ describe('verifyEmailByToken', () => {
 
   it('marks the user and consumes the token', async () => {
     await expect(verifyEmailByToken(db, TOKEN)).resolves.toBe('verified');
-    expect(repository.markEmailVerified).toHaveBeenCalledWith(db, USER_ID);
+    expect(repository.markEmailVerified).toHaveBeenCalledWith(
+      db,
+      USER_ID,
+      'k@x.bg',
+    );
     expect(verification.consumeVerificationToken).toHaveBeenCalledWith(
       TOKEN,
       USER_ID,
@@ -60,6 +67,12 @@ describe('verifyEmailByToken', () => {
     repository.findById.mockResolvedValue(null);
     await expect(verifyEmailByToken(db, TOKEN)).resolves.toBe('invalid');
     expect(verification.consumeVerificationToken).not.toHaveBeenCalled();
+  });
+
+  it('does not verify an email changed after the link was sent', async () => {
+    repository.markEmailVerified.mockResolvedValue(false);
+    repository.findById.mockResolvedValue({ ...row, email: 'new@x.bg' });
+    await expect(verifyEmailByToken(db, TOKEN)).resolves.toBe('invalid');
   });
 
   it('rejects a non-string or unknown token without touching the database', async () => {

@@ -22,6 +22,8 @@ vi.mock('@/lib/delete-files', () => files);
 vi.mock('@/modules/core', async () => ({
   db: { transaction: (fn: (tx: object) => unknown) => fn({}) },
   rateLimit,
+  processPhoto: vi.fn(),
+  processLogo: vi.fn(),
   ...(await vi.importActual('@/modules/core/rate-limit/policy')),
 }));
 const currentOrg = vi.hoisted(() => ({

@@ -1,4 +1,5 @@
-// Токенът за потвърждение на имейл живее в Redis: `email-verify:<token>` → userId
+// Токенът за потвърждение на имейл живее в Redis: `email-verify:<token>` →
+// `<userId>:<имейл>` (потвърждава само адреса, до който е пратен)
 // и обратен индекс `email-verify-user:<userId>` → token, за да е жив само един.
 
 import { randomBytes } from 'node:crypto';
@@ -18,8 +19,16 @@ function logRedisFailure(where: string, error: unknown): void {
 }
 const userKeyOf = (userId: string) => `email-verify-user:${userId}`;
 
+export interface VerificationTarget {
+  readonly id: string;
+  readonly email: string;
+}
+
 /** Нов токен; старият на същия потребител умира. Хвърля при паднал Redis. */
-export async function issueVerificationToken(userId: string): Promise<string> {
+export async function issueVerificationToken({
+  id: userId,
+  email,
+}: VerificationTarget): Promise<string> {
   const token = randomBytes(32).toString('base64url');
 
   // `SET … GET` сменя индекса и връща стария токен атомарно — два едновременни
@@ -33,17 +42,17 @@ export async function issueVerificationToken(userId: string): Promise<string> {
     'GET',
   );
   if (previous !== null) await redis.del(keyOf(previous));
-  await redis.set(keyOf(token), userId, 'EX', VERIFY_TTL_SECONDS);
+  await redis.set(keyOf(token), `${userId}:${email}`, 'EX', VERIFY_TTL_SECONDS);
   return token;
 }
 
 /** Линкът за писмото или `null` при паднал Redis — писмото тръгва и без него. */
 export async function issueVerificationUrl(
-  userId: string,
+  target: VerificationTarget,
   appUrl: string,
 ): Promise<string | null> {
   try {
-    const token = await issueVerificationToken(userId);
+    const token = await issueVerificationToken(target);
     return `${appUrl}/verify-email?token=${token}`;
   } catch (error) {
     logRedisFailure('issueVerificationUrl', error);
@@ -54,10 +63,13 @@ export async function issueVerificationUrl(
 /** Никога не хвърля: лош формат или паднал Redis → `null`. Не трие. */
 export async function readVerificationToken(
   token: string,
-): Promise<string | null> {
+): Promise<VerificationTarget | null> {
   if (!TOKEN_PATTERN.test(token)) return null;
   try {
-    return await redis.get(keyOf(token));
+    const value = await redis.get(keyOf(token));
+    const split = value?.indexOf(':') ?? -1;
+    if (value === null || split < 0) return null;
+    return { id: value.slice(0, split), email: value.slice(split + 1) };
   } catch {
     return null;
   }

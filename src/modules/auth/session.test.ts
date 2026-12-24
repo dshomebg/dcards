@@ -32,7 +32,7 @@ vi.mock('@/modules/core', () => ({
   env: () => ({ NODE_ENV: 'test' }),
 }));
 
-const { createSession, readSession, revokeOtherSessions } =
+const { createSession, readSession, revokeAllSessions, revokeOtherSessions } =
   await import('./session');
 
 const user = {
@@ -109,5 +109,19 @@ describe('revokeOtherSessions', () => {
 
     expect(redis.del).not.toHaveBeenCalled();
     expect(redis.srem).not.toHaveBeenCalled();
+  });
+});
+
+describe('revokeAllSessions', () => {
+  it('drops every session of the user, including the current one', async () => {
+    cookieStore.values.set('session', 'mine');
+    redis.smembers.mockResolvedValue(['mine', 'other']);
+    redis.del.mockClear();
+    await revokeAllSessions(user.id);
+    expect(redis.del).toHaveBeenCalledWith(
+      USER_KEY,
+      'session:mine',
+      'session:other',
+    );
   });
 });

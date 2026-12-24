@@ -11,13 +11,12 @@ import {
   isOrgMember,
   type ProfileEditDto,
   ProfileError,
-  replaceProfileLinks,
-  updateProfile,
 } from '@/modules/platform';
 
 import { requireCurrent } from '../../current';
 import { userActionLimit } from '../../rate-limit';
-import { profileFormSchema, type ProfileFormValues } from './schema';
+import { writeProfile } from './profile-write';
+import { profileFormSchema } from './schema';
 
 export interface ActionFailure {
   readonly ok: false;
@@ -30,32 +29,6 @@ export type SaveProfileResult =
 const failure = (message: string): ActionFailure => ({ ok: false, message });
 
 const ID_INVALID = 'Профилът не съществува.';
-
-/** Празното поле във формата е `''`; в базата е `null`, за да не се рендира. */
-const emptyToNull = (value: string): string | null =>
-  value === '' ? null : value;
-
-function toServiceInput(values: ProfileFormValues) {
-  return {
-    fields: {
-      slug: values.slug,
-      firstName: values.firstName,
-      lastName: values.lastName,
-      title: emptyToNull(values.title),
-      company: emptyToNull(values.company),
-      bio: emptyToNull(values.bio),
-      // Pro полетата се гейтват в `updateProfile` по плана — action-ът ги подава както са.
-      theme: values.theme,
-      isPublic: values.isPublic,
-    },
-    links: values.links.map((link) => ({
-      type: link.type,
-      value: link.value,
-      label: emptyToNull(link.label),
-      isVisible: link.isVisible,
-    })),
-  };
-}
 
 /**
  * Полета + линкове в ЕДНА транзакция — два отделни action-а от един бутон
@@ -81,12 +54,9 @@ export async function saveProfileAction(
     if (!(await isOrgMember(db, org.id, user.id))) {
       return failure('Нямаш достъп до тази организация.');
     }
-    const { fields, links } = toServiceInput(parsed.data);
-    const profile = await db.transaction(async (tx) => {
-      const updated = await updateProfile(tx, org.id, id.data, fields);
-      const saved = await replaceProfileLinks(tx, org.id, id.data, links);
-      return { ...updated, links: saved };
-    });
+    const profile = await db.transaction((tx) =>
+      writeProfile(tx, org.id, id.data, parsed.data),
+    );
     return { ok: true, profile };
   } catch (error) {
     if (error instanceof ProfileError) return failure(error.message);

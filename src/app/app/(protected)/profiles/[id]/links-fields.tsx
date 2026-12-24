@@ -157,8 +157,8 @@ export function LinksFields({ form, maxLinks = null }: Props) {
       </ul>
       {excess > 0 && (
         <p role="alert" className="text-danger text-sm">
-          Планът ти позволява до {maxLinks} линка. Премахни {excess}, за да
-          запишеш промените.
+          Планът позволява до {maxLinks} линка. Премахни {excess}, за да запишеш
+          промените.
         </p>
       )}
       {listError !== undefined && (

@@ -55,17 +55,28 @@ describe('user.repository', () => {
       name: 'V',
     });
 
-    expect(await markEmailVerified(db, created.id)).toBe(true);
+    expect(await markEmailVerified(db, created.id, 'old@example.bg')).toBe(
+      false,
+    );
+    expect(await markEmailVerified(db, created.id, 'verify@example.bg')).toBe(
+      true,
+    );
     const first = (await findById(db, created.id))?.emailVerifiedAt;
     expect(first).toBeInstanceOf(Date);
 
-    expect(await markEmailVerified(db, created.id)).toBe(false);
+    expect(await markEmailVerified(db, created.id, 'verify@example.bg')).toBe(
+      false,
+    );
     expect((await findById(db, created.id))?.emailVerifiedAt).toEqual(first);
   });
 
   it('reports false for an unknown user', async () => {
     expect(
-      await markEmailVerified(db, '019969a0-0000-7000-8000-0000000000ff'),
+      await markEmailVerified(
+        db,
+        '019969a0-0000-7000-8000-0000000000ff',
+        'x@x.bg',
+      ),
     ).toBe(false);
   });
 

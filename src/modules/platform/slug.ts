@@ -57,6 +57,9 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'dashboard',
   'profile',
   'profiles',
+  'invite',
+  'verify-email',
+  'reset-password',
 ]);
 
 export function isReservedSlug(slug: string): boolean {

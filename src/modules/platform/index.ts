@@ -1,6 +1,12 @@
 // Barrel на модула `platform` (ARC-2). Навън излиза само каквото е изброено тук.
 
 export {
+  type AdminActionInput,
+  type AdminActionRow,
+  listAdminActions,
+  recordAdminAction,
+} from './admin-action.repository';
+export {
   type BatchCardDto,
   type BatchDetail,
   type BatchSummary,

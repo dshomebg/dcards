@@ -28,6 +28,25 @@ export const changePasswordInputSchema = z.object({
     .max(256, 'Твърде дълга парола.'),
 });
 
+/** Новата парола от линка — без текущата, нея клиентът я е забравил. */
+export const resetPasswordSchema = z
+  .object({
+    newPassword: changePasswordInputSchema.shape.newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Паролите не съвпадат.',
+    path: ['confirmPassword'],
+  });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const loginEmailSchema = z
+  .string()
+  .trim()
+  .max(254, 'Твърде дълъг имейл.')
+  .pipe(z.email('Въведи валиден имейл.'));
+
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
 // Само картата и поканата — не произволен вътрешен път: „/app" и подобни се

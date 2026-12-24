@@ -6,14 +6,16 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
 import { db, env } from '@/modules/core';
-import {
-  can,
-  effectivePlan,
-  getProfileForEdit,
-  PLAN_LIMITS,
-} from '@/modules/platform';
+import { getProfileForEdit } from '@/modules/platform';
 
 import { requireCurrent } from '../../current';
+import { saveProfileAction } from './actions';
+import { DeleteProfile } from './delete-profile';
+import { editorPlan } from './editor-plan';
+import {
+  removeProfileImageAction,
+  uploadProfileImageAction,
+} from './image-actions';
 import { ProfileEditor } from './profile-editor';
 
 export const metadata: Metadata = { title: 'Профил' };
@@ -34,13 +36,16 @@ export default async function Page(props: Props) {
   return (
     <ProfileEditor
       profile={profile}
-      plan={{
-        customTheme: can(org, 'customTheme'),
-        branding: !can(org, 'noBranding'),
-        maxLinks: PLAN_LIMITS[effectivePlan(org)].links,
-      }}
+      plan={editorPlan(org)}
       appName={APP_NAME}
       appUrl={APP_URL}
+      actions={{
+        save: saveProfileAction,
+        uploadImage: uploadProfileImageAction,
+        removeImage: removeProfileImageAction,
+      }}
+      back={{ href: '/app', label: 'Назад към профилите' }}
+      dangerZone={<DeleteProfile profileId={profile.id} />}
     />
   );
 }

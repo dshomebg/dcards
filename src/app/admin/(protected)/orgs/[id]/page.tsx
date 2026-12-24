@@ -41,7 +41,15 @@ const ROLE_LABELS: Readonly<Record<AdminOrgMemberRow['role'], string>> = {
 const TYPE_LABELS = { personal: 'лична', company: 'фирма' } as const;
 
 const MEMBER_COLUMNS: readonly Column<AdminOrgMemberRow>[] = [
-  { key: 'email', header: 'Имейл', cell: (member) => member.email },
+  {
+    key: 'email',
+    header: 'Имейл',
+    cell: (member) => (
+      <Link href={`/admin/users/${member.userId}`} className="underline">
+        {member.email}
+      </Link>
+    ),
+  },
   { key: 'name', header: 'Име', cell: (member) => member.name },
   { key: 'role', header: 'Роля', cell: (member) => ROLE_LABELS[member.role] },
 ];
@@ -73,6 +81,18 @@ const PROFILE_COLUMNS: readonly Column<ProfileRow>[] = [
       ) : (
         <Badge tone="warning">скрит</Badge>
       ),
+  },
+  {
+    key: 'edit',
+    header: 'Действия',
+    cell: (profile) => (
+      <Link
+        href={`/admin/orgs/${profile.orgId}/profiles/${profile.id}`}
+        className="underline"
+      >
+        Редактирай
+      </Link>
+    ),
   },
 ];
 

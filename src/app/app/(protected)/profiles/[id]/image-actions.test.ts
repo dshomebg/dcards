@@ -23,7 +23,7 @@ const storage = vi.hoisted(() => ({
 // `core` отваря пул при импорт — sharp и ключовете са истински, дискът е mock.
 vi.mock('@/modules/auth', () => auth);
 vi.mock('@/modules/core', async () => ({
-  db: {},
+  db: { transaction: (fn: (tx: object) => unknown) => fn({}) },
   rateLimit,
   ...storage,
   ...(await vi.importActual('@/modules/core/rate-limit/policy')),

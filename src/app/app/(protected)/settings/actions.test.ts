@@ -4,6 +4,7 @@ const auth = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   changePassword: vi.fn(),
   revokeOtherSessions: vi.fn(),
+  revokePasswordReset: vi.fn(),
   findUserById: vi.fn(),
   issueVerificationUrl: vi.fn(),
 }));
@@ -205,7 +206,7 @@ describe('resendVerificationAction', () => {
   it('issues a fresh token and mails the link without the email in the body', async () => {
     await expect(resendVerificationAction()).resolves.toEqual({ ok: true });
     expect(auth.issueVerificationUrl).toHaveBeenCalledWith(
-      user.id,
+      expect.objectContaining({ id: user.id }),
       'http://localhost:3100',
     );
     expect(mail.sendMail).toHaveBeenCalledOnce();

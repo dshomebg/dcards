@@ -35,7 +35,15 @@ interface UserRow extends PublicUser {
 }
 
 const COLUMNS: readonly Column<UserRow>[] = [
-  { key: 'email', header: 'Имейл', cell: (user) => user.email },
+  {
+    key: 'email',
+    header: 'Имейл',
+    cell: (user) => (
+      <Link href={`/admin/users/${user.id}`} className="underline">
+        {user.email}
+      </Link>
+    ),
+  },
   { key: 'name', header: 'Име', cell: (user) => user.name },
   {
     key: 'verified',

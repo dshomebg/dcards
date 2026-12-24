@@ -16,6 +16,7 @@ const {
 } = await import('./email-verification');
 
 const USER_ID = '019969a0-0000-7000-8000-000000000001';
+const TARGET = { id: USER_ID, email: 'k@x.bg' };
 const USER_KEY = `email-verify-user:${USER_ID}`;
 const DAY = 60 * 60 * 24;
 const TOKEN = 'a'.repeat(43);
@@ -29,12 +30,12 @@ beforeEach(() => {
 
 describe('issueVerificationToken', () => {
   it('stores token → user and user → token with a 24h TTL', async () => {
-    const token = await issueVerificationToken(USER_ID);
+    const token = await issueVerificationToken(TARGET);
 
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(redis.set).toHaveBeenCalledWith(
       `email-verify:${token}`,
-      USER_ID,
+      `${USER_ID}:k@x.bg`,
       'EX',
       DAY,
     );
@@ -44,19 +45,19 @@ describe('issueVerificationToken', () => {
 
   it('kills the previous token of the same user atomically via SET GET', async () => {
     redis.set.mockResolvedValueOnce('old-token');
-    await issueVerificationToken(USER_ID);
+    await issueVerificationToken(TARGET);
     expect(redis.del).toHaveBeenCalledWith('email-verify:old-token');
   });
 
   it('throws when Redis is down', async () => {
     redis.set.mockRejectedValue(new Error('ECONNREFUSED'));
-    await expect(issueVerificationToken(USER_ID)).rejects.toThrow();
+    await expect(issueVerificationToken(TARGET)).rejects.toThrow();
   });
 });
 
 describe('issueVerificationUrl', () => {
   it('builds the link on the app URL', async () => {
-    const url = await issueVerificationUrl(USER_ID, 'http://localhost:3100');
+    const url = await issueVerificationUrl(TARGET, 'http://localhost:3100');
     expect(url).toMatch(
       /^http:\/\/localhost:3100\/verify-email\?token=[A-Za-z0-9_-]{43}$/,
     );
@@ -66,7 +67,7 @@ describe('issueVerificationUrl', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     redis.set.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     await expect(
-      issueVerificationUrl(USER_ID, 'http://localhost:3100'),
+      issueVerificationUrl(TARGET, 'http://localhost:3100'),
     ).resolves.toBeNull();
     error.mockRestore();
   });
@@ -80,8 +81,8 @@ describe('readVerificationToken', () => {
   });
 
   it('returns the user id for a live token and null for a dead one', async () => {
-    redis.get.mockResolvedValueOnce(USER_ID);
-    await expect(readVerificationToken(TOKEN)).resolves.toBe(USER_ID);
+    redis.get.mockResolvedValueOnce(`${USER_ID}:k@x.bg`);
+    await expect(readVerificationToken(TOKEN)).resolves.toEqual(TARGET);
     expect(redis.get).toHaveBeenCalledWith(`email-verify:${TOKEN}`);
     await expect(readVerificationToken(TOKEN)).resolves.toBeNull();
   });

@@ -16,6 +16,8 @@ export const RATE_POLICY = {
   // По-строг от общия таван: сесия в чужди ръце не бива да познава текущата
   // парола с 60 опита/мин.
   passwordChangeUser: { limit: 5, windowSec: 900 },
+  // `/reset-password` е без вход: токенът е неотгатваем, пази се цената на argon2.
+  passwordResetIp: { limit: 10, windowSec: 900 },
   // Всяко „Изпрати отново" е писмо към чужд SMTP — 3/час стигат на реален човек.
   verifyResendUser: { limit: 3, windowSec: 3600 },
   apiIp: { limit: 60, windowSec: 60 },
@@ -62,6 +64,7 @@ export const rateKey = {
   registerIp: (ip: string) => `rl:register:ip:${ip}`,
   actionUser: (userId: string) => `rl:action:user:${userId}`,
   passwordChangeUser: (userId: string) => `rl:password:user:${userId}`,
+  passwordResetIp: (ip: string) => `rl:password-reset:ip:${ip}`,
   verifyResendUser: (userId: string) => `rl:verify-resend:user:${userId}`,
   apiIp: (ip: string) => `rl:api:ip:${ip}`,
   uploadsIp: (ip: string) => `rl:uploads:ip:${ip}`,

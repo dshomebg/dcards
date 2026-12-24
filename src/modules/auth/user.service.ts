@@ -96,19 +96,23 @@ export async function verifyEmailByToken(
   token: unknown,
 ): Promise<VerifyEmailResult> {
   if (typeof token !== 'string') return 'invalid';
-  const userId = await readVerificationToken(token);
-  if (userId === null) return 'invalid';
+  const target = await readVerificationToken(token);
+  if (target === null) return 'invalid';
 
   let result: VerifyEmailResult;
-  if (await markEmailVerified(executor, userId)) {
+  if (await markEmailVerified(executor, target.id, target.email)) {
     result = 'verified';
   } else {
+    // Сменен междувременно имейл: старият линк не говори за новия адрес.
+    const user = await findById(executor, target.id);
     result =
-      (await findById(executor, userId)) === null ? 'invalid' : 'already';
+      user?.email.toLowerCase() === target.email.toLowerCase()
+        ? 'already'
+        : 'invalid';
   }
 
   if (result !== 'invalid') {
-    await consumeVerificationToken(token, userId);
+    await consumeVerificationToken(token, target.id);
   }
   return result;
 }

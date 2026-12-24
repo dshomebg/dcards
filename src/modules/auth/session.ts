@@ -76,6 +76,13 @@ export async function revokeOtherSessions(userId: string): Promise<void> {
   await redis.srem(userKey, ...others);
 }
 
+/** Трие ВСИЧКИ сесии на потребителя — след нова парола с линк или нов имейл. */
+export async function revokeAllSessions(userId: string): Promise<void> {
+  const userKey = userKeyOf(userId);
+  const ids = await redis.smembers(userKey);
+  await redis.del(userKey, ...ids.map(keyOf));
+}
+
 /**
  * Само ключът в Redis — за Server Component, който не може да пипа cookie-та.
  * Cookie-то остава, но е мъртво: `readSession` не намира ключ и връща `null`.

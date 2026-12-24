@@ -126,7 +126,7 @@ export async function register(
   // а паднал Redis дава писмо без линк (AUTH-12).
   after(async () => {
     const { APP_NAME, APP_URL } = env();
-    const verifyUrl = await issueVerificationUrl(result.user.id, APP_URL);
+    const verifyUrl = await issueVerificationUrl(result.user, APP_URL);
     const mail = welcomeMail(result.user.name, {
       appName: APP_NAME,
       appUrl: APP_URL,

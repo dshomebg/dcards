@@ -3,29 +3,18 @@
 // Снимката и логото се записват ВЕДНАГА при избор, не със „Запази": файл →
 // диск → ключ в базата → старият файл се трие. Приема файл, никога ключ.
 
-import { z } from 'zod';
-
-import { deleteFilesQuietly } from '@/lib/delete-files';
 import { logUnexpected } from '@/lib/log-unexpected';
-import {
-  createObjectKey,
-  db,
-  IMAGE_MAX_BYTES,
-  ImageError,
-  processLogo,
-  processPhoto,
-  putObject,
-} from '@/modules/core';
-import {
-  isOrgMember,
-  PROFILE_IMAGE_KINDS,
-  ProfileError,
-  type ProfileImageKind,
-  setProfileImage,
-} from '@/modules/platform';
+import { db, ImageError } from '@/modules/core';
+import { isOrgMember, ProfileError } from '@/modules/platform';
 
 import { requireCurrent } from '../../current';
 import { imageUploadLimit, userActionLimit } from '../../rate-limit';
+import {
+  clearProfileImage,
+  profileImageArgsSchema,
+  readImageFile,
+  storeProfileImage,
+} from './profile-write';
 
 interface Failure {
   readonly ok: false;
@@ -42,14 +31,6 @@ const ID_INVALID = 'Профилът не съществува.';
 const NO_ACCESS = 'Нямаш достъп до тази организация.';
 const FAILED = 'Изображението не беше записано — опитай пак след малко.';
 
-const argsSchema = z.object({
-  profileId: z.uuid(),
-  kind: z.enum(PROFILE_IMAGE_KINDS),
-});
-
-const PROCESS = { photo: processPhoto, logo: processLogo } as const;
-const FOLDER = { photo: 'photos', logo: 'logos' } as const;
-
 /** Общият таван първо; качването има и свой (sharp + диск), 20/час. */
 async function authorize(): Promise<{ orgId: string } | { message: string }> {
   const { user, org } = await requireCurrent();
@@ -60,44 +41,23 @@ async function authorize(): Promise<{ orgId: string } | { message: string }> {
   return { orgId: org.id };
 }
 
-async function store(
-  input: { orgId: string; profileId: string; kind: ProfileImageKind },
-  file: File,
-): Promise<UploadProfileImageResult> {
-  const webp = await PROCESS[input.kind](Buffer.from(await file.arrayBuffer()));
-  const key = createObjectKey(FOLDER[input.kind]);
-  await putObject(key, webp);
-  try {
-    const previous = await setProfileImage(db, { ...input, key });
-    await deleteFilesQuietly([previous]);
-    return { ok: true, key };
-  } catch (error) {
-    // Записът в базата не мина — новият файл не бива да остане сираче.
-    await deleteFilesQuietly([key]);
-    throw error;
-  }
-}
-
 export async function uploadProfileImageAction(
   profileId: unknown,
   kind: unknown,
   formData: FormData,
 ): Promise<UploadProfileImageResult> {
-  const args = argsSchema.safeParse({ profileId, kind });
+  const args = profileImageArgsSchema.safeParse({ profileId, kind });
   if (!args.success) return failure(ID_INVALID);
-  const file = formData.get('file');
-  if (!(file instanceof File) || file.size === 0) {
-    return failure('Избери файл с изображение.');
-  }
-  // Преди лимита: отказът на голям файл не струва нищо и не бива да брои.
-  if (file.size > IMAGE_MAX_BYTES) return failure('Файлът е до 2 MB.');
+  const read = readImageFile(formData);
+  if ('message' in read) return failure(read.message);
 
   // `redirect` при липсваща сесия хвърля — затова е извън `try`.
   const auth = await authorize();
   if ('message' in auth) return failure(auth.message);
 
   try {
-    return await store({ ...args.data, orgId: auth.orgId }, file);
+    const target = { ...args.data, orgId: auth.orgId };
+    return { ok: true, key: await storeProfileImage(target, read.file) };
   } catch (error) {
     if (error instanceof ImageError || error instanceof ProfileError) {
       return failure(error.message);
@@ -111,7 +71,7 @@ export async function removeProfileImageAction(
   profileId: unknown,
   kind: unknown,
 ): Promise<RemoveProfileImageResult> {
-  const args = argsSchema.safeParse({ profileId, kind });
+  const args = profileImageArgsSchema.safeParse({ profileId, kind });
   if (!args.success) return failure(ID_INVALID);
 
   const { user, org } = await requireCurrent();
@@ -120,12 +80,7 @@ export async function removeProfileImageAction(
 
   try {
     if (!(await isOrgMember(db, org.id, user.id))) return failure(NO_ACCESS);
-    const previous = await setProfileImage(db, {
-      ...args.data,
-      orgId: org.id,
-      key: null,
-    });
-    await deleteFilesQuietly([previous]);
+    await clearProfileImage({ ...args.data, orgId: org.id });
     return { ok: true };
   } catch (error) {
     if (error instanceof ProfileError) return failure(error.message);

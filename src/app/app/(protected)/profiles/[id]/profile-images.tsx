@@ -6,15 +6,28 @@ import { FormSection } from '@/components/form';
 import { ImageUpload } from '@/components/image-upload';
 import type { ProfileImageKind } from '@/modules/platform';
 
-import {
-  removeProfileImageAction,
-  uploadProfileImageAction,
+import type {
+  RemoveProfileImageResult,
+  UploadProfileImageResult,
 } from './image-actions';
+
+export interface ProfileImageActions {
+  readonly uploadImage: (
+    profileId: string,
+    kind: ProfileImageKind,
+    formData: FormData,
+  ) => Promise<UploadProfileImageResult>;
+  readonly removeImage: (
+    profileId: string,
+    kind: ProfileImageKind,
+  ) => Promise<RemoveProfileImageResult>;
+}
 
 interface Props {
   readonly profileId: string;
   readonly photoKey: string | null;
   readonly logoKey: string | null;
+  readonly actions: ProfileImageActions;
   readonly onChange: (kind: ProfileImageKind, key: string | null) => void;
 }
 
@@ -23,6 +36,7 @@ export function ProfileImages({
   profileId,
   photoKey,
   logoKey,
+  actions,
   onChange,
 }: Props) {
   // Отказ на „Премахни" — `ImageUpload` показва само своите качвания.
@@ -32,12 +46,12 @@ export function ProfileImages({
 
   const upload = (kind: ProfileImageKind) => async (data: FormData) => {
     setErrors((prev) => ({ ...prev, [kind]: undefined }));
-    const result = await uploadProfileImageAction(profileId, kind, data);
+    const result = await actions.uploadImage(profileId, kind, data);
     if (result.ok) onChange(kind, result.key);
     return result;
   };
   const remove = (kind: ProfileImageKind) => async () => {
-    const result = await removeProfileImageAction(profileId, kind);
+    const result = await actions.removeImage(profileId, kind);
     if (result.ok) onChange(kind, null);
     else setErrors((prev) => ({ ...prev, [kind]: result.message }));
   };

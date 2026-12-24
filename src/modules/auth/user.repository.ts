@@ -74,17 +74,42 @@ export async function updatePasswordHash(
 }
 
 /**
+ * Нов имейл за вход и нулирано потвърждение — старото е за друг адрес. Админът
+ * е изключен в самия WHERE: сгрешен адрес би го заключил отвън.
+ */
+export async function updateLoginEmail(
+  executor: DbExecutor,
+  userId: string,
+  email: string,
+): Promise<boolean> {
+  const rows = await executor
+    .update(users)
+    .set({ email: email.toLowerCase(), emailVerifiedAt: null })
+    .where(and(eq(users.id, userId), eq(users.isAdmin, false)))
+    .returning({ id: users.id });
+
+  return rows.length > 0;
+}
+
+/**
  * Само първото потвърждение записва дата — `true` при промяна. `false` означава
- * „вече потвърден" или „няма такъв ред"; извикващият ги различава с `findById`.
+ * „вече потвърден", „друг имейл" или „няма такъв ред"; извикващият ги различава с `findById`.
  */
 export async function markEmailVerified(
   executor: DbExecutor,
   userId: string,
+  email: string,
 ): Promise<boolean> {
   const rows = await executor
     .update(users)
     .set({ emailVerifiedAt: sql`now()` })
-    .where(and(eq(users.id, userId), isNull(users.emailVerifiedAt)))
+    .where(
+      and(
+        eq(users.id, userId),
+        sql`lower(${users.email}) = lower(${email})`,
+        isNull(users.emailVerifiedAt),
+      ),
+    )
     .returning({ id: users.id });
 
   return rows.length > 0;

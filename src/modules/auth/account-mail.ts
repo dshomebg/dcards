@@ -73,3 +73,58 @@ export function passwordChangedMail({
     ].join('\n'),
   };
 }
+
+export interface PasswordResetMailOptions {
+  readonly appName: string;
+  readonly resetUrl: string;
+}
+
+export function passwordResetMail({
+  appName,
+  resetUrl,
+}: PasswordResetMailOptions): AccountMail {
+  return {
+    subject: `Нова парола за ${appName}`,
+    text: [
+      'Изберете нова парола от този линк (валиден 24 часа, за еднократна употреба):',
+      resetUrl,
+      '',
+      'Ако не сте искали нова парола, игнорирайте писмото — старата остава.',
+    ].join('\n'),
+  };
+}
+
+/** До СТАРИЯ адрес, без новия в текста: старият може вече да е на друг човек. */
+export function loginEmailChangedMail({
+  appName,
+}: Pick<AccountMailOptions, 'appName'>): AccountMail {
+  return {
+    subject: `Имейлът за вход в ${appName} беше сменен`,
+    text: [
+      `Този адрес вече не е имейл за вход в ${appName}.`,
+      'Смяната е направена от нашия екип.',
+      '',
+      'Ако не сте я искали, отговорете на този имейл веднага.',
+    ].join('\n'),
+  };
+}
+
+/** До НОВИЯ адрес. Линкът липсва при паднал Redis — както в `welcomeMail`. */
+export function newLoginEmailMail({
+  appName,
+  appUrl,
+  verifyUrl,
+}: WelcomeMailOptions): AccountMail {
+  const verifyLines =
+    verifyUrl === undefined ? [] : ['', VERIFY_HINT, verifyUrl];
+  return {
+    subject: `Това е новият ви имейл за вход в ${appName}`,
+    text: [
+      `От днес влизате в ${appName} с този имейл: ${appUrl}/login`,
+      'Паролата ви не е променена.',
+      ...verifyLines,
+      '',
+      'Ако не очаквате това писмо, отговорете на него.',
+    ].join('\n'),
+  };
+}

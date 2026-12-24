@@ -16,6 +16,7 @@ const imageActions = vi.hoisted(() => ({
 vi.mock('./actions', () => actions);
 vi.mock('./image-actions', () => imageActions);
 
+const { DeleteProfile } = await import('./delete-profile');
 const { ProfileEditor } = await import('./profile-editor');
 
 const PHOTO = 'photos/00000000-0000-4000-8000-000000000000.webp';
@@ -30,6 +31,13 @@ const renderEditor = (profile = testProfile(), plan = FREE) =>
       plan={plan}
       appName="DCARDS"
       appUrl="https://dcards.bg/"
+      actions={{
+        save: actions.saveProfileAction,
+        uploadImage: imageActions.uploadProfileImageAction,
+        removeImage: imageActions.removeProfileImageAction,
+      }}
+      back={{ href: '/app', label: 'Назад' }}
+      dangerZone={<DeleteProfile profileId={profile.id} />}
     />,
   );
 

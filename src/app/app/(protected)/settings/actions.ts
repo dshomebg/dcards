@@ -11,6 +11,7 @@ import {
   passwordChangedMail,
   type PublicUser,
   revokeOtherSessions,
+  revokePasswordReset,
   verifyEmailMail,
 } from '@/modules/auth';
 import { db, env, sendMail } from '@/modules/core';
@@ -64,6 +65,8 @@ export async function changePasswordAction(
   // Паролата вече е сменена — паднал Redis тук не бива да я „връща" като грешка.
   try {
     await revokeOtherSessions(user.id);
+    // Издаден от админ линк не бива да надживее новата парола.
+    await revokePasswordReset(user.id);
   } catch (error) {
     console.error('changePasswordAction: revokeOtherSessions:', error);
   }
@@ -102,7 +105,7 @@ export async function resendVerificationAction(): Promise<ActionOutcome> {
   }
 
   const { APP_NAME, APP_URL } = env();
-  const verifyUrl = await issueVerificationUrl(user.id, APP_URL);
+  const verifyUrl = await issueVerificationUrl(account, APP_URL);
   if (verifyUrl === null) {
     return failure('Писмото не беше изпратено — опитай пак след малко.');
   }
