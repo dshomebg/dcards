@@ -40,7 +40,13 @@ export default async function LoginPage(props: Props) {
 
         <LoginForm next={next} />
 
-        <p className="text-text-muted mt-6 text-sm">
+        <p className="mt-4 text-sm">
+          <Link href="/forgot-password" className="text-brand underline">
+            Забравена парола?
+          </Link>
+        </p>
+
+        <p className="text-text-muted mt-4 text-sm">
           Нямаш акаунт?{' '}
           <Link href={registerHref} className="text-brand underline">
             Регистрирай се

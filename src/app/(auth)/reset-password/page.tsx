@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { logUnexpected } from '@/lib/log-unexpected';
 import { isPasswordResetTokenLive } from '@/modules/auth';
@@ -40,8 +41,10 @@ export default async function ResetPasswordPage(props: Props) {
         </h1>
         {token === null ? (
           <p className="text-text-muted text-sm">
-            Линкът важи 24 часа и само за една смяна. Пиши ни, за да ти пратим
-            нов.
+            Линкът важи 24 часа и само за една смяна.{' '}
+            <Link href="/forgot-password" className="text-brand underline">
+              Поискай нов
+            </Link>
           </p>
         ) : (
           <ResetPasswordForm token={token} />

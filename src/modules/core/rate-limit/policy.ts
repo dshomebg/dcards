@@ -18,6 +18,10 @@ export const RATE_POLICY = {
   passwordChangeUser: { limit: 5, windowSec: 900 },
   // `/reset-password` е без вход: токенът е неотгатваем, пази се цената на argon2.
   passwordResetIp: { limit: 10, windowSec: 900 },
+  // „Забравена парола" праща писмо без вход: по IP и по адрес, за да не се
+  // залива чужда поща. Брои се и непознат имейл.
+  passwordForgotIp: { limit: 5, windowSec: 900 },
+  passwordForgotEmail: { limit: 3, windowSec: 3600 },
   // Всяко „Изпрати отново" е писмо към чужд SMTP — 3/час стигат на реален човек.
   verifyResendUser: { limit: 3, windowSec: 3600 },
   apiIp: { limit: 60, windowSec: 60 },
@@ -65,6 +69,9 @@ export const rateKey = {
   actionUser: (userId: string) => `rl:action:user:${userId}`,
   passwordChangeUser: (userId: string) => `rl:password:user:${userId}`,
   passwordResetIp: (ip: string) => `rl:password-reset:ip:${ip}`,
+  passwordForgotIp: (ip: string) => `rl:password-forgot:ip:${ip}`,
+  passwordForgotEmail: (email: string) =>
+    `rl:password-forgot:email:${email.toLowerCase()}`,
   verifyResendUser: (userId: string) => `rl:verify-resend:user:${userId}`,
   apiIp: (ip: string) => `rl:api:ip:${ip}`,
   uploadsIp: (ip: string) => `rl:uploads:ip:${ip}`,
