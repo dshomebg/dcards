@@ -81,7 +81,8 @@ describe('ProfileEditor', () => {
       screen.getByLabelText<HTMLInputElement>('Публичен профил').checked,
     ).toBe(true);
     expect(
-      screen.getByLabelText<HTMLInputElement>('Линк 2: етикет').value,
+      screen.getAllByLabelText<HTMLInputElement>('Надпис (по желание)')[1]
+        ?.value,
     ).toBe('Пиши ми');
     expect(screen.getAllByRole('switch', { name: 'Видим' })).toHaveLength(3);
   });

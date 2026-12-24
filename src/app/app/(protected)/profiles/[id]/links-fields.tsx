@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { LINK_LABELS, PROFILE_LINK_TYPES } from '@/modules/platform';
 
+import { LINK_FIELD_TEXT } from './link-field-text';
 import type { ProfileFormValues, ProfileLinkFormValues } from './schema';
 
 const TYPE_OPTIONS = PROFILE_LINK_TYPES.map((type) => ({
@@ -51,59 +52,64 @@ function LinkRow({
 }: RowProps) {
   const rowErrors = errors.links?.[index];
   const position = `Линк ${index + 1}`;
+  const text = LINK_FIELD_TEXT[type];
 
   return (
-    <li className="flex flex-col gap-hint rounded-(--radius-control) border border-border p-3">
-      <div className="grid gap-field sm:grid-cols-[10rem_1fr_1fr]">
-        <Select
-          label={`${position}: тип`}
-          labelHidden
-          options={TYPE_OPTIONS}
-          error={rowErrors?.type?.message}
-          {...register(`links.${index}.type`)}
-        />
-        <Field
-          label={`${position}: етикет`}
-          labelHidden
-          type="text"
-          placeholder={LINK_LABELS[type]}
-          error={rowErrors?.label?.message}
-          {...register(`links.${index}.label`)}
-        />
-        <Field
-          label={`${position}: стойност`}
-          labelHidden
-          type="text"
-          placeholder="Стойност"
-          error={rowErrors?.value?.message}
-          {...register(`links.${index}.value`)}
-        />
-      </div>
+    // Полетата се казват еднакво във всеки ред — групата казва кой ред е.
+    <li>
+      <div
+        role="group"
+        aria-label={position}
+        className="flex flex-col gap-hint rounded-(--radius-control) border border-border p-3"
+      >
+        <div className="grid gap-field sm:grid-cols-[10rem_1fr_1fr]">
+          <Select
+            label="Вид"
+            options={TYPE_OPTIONS}
+            error={rowErrors?.type?.message}
+            {...register(`links.${index}.type`)}
+          />
+          <Field
+            label={text.value}
+            type="text"
+            placeholder={text.valueExample}
+            error={rowErrors?.value?.message}
+            {...register(`links.${index}.value`)}
+          />
+          <Field
+            label="Надпис (по желание)"
+            type="text"
+            placeholder={`например ${text.labelExample}`}
+            error={rowErrors?.label?.message}
+            {...register(`links.${index}.label`)}
+          />
+        </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Switch label="Видим" {...register(`links.${index}.isVisible`)} />
-        <span className="flex-1" />
-        <Button
-          variant="ghost"
-          className="p-1"
-          aria-label={`${position}: нагоре`}
-          disabled={index === 0}
-          onClick={() => onMove(index, index - 1)}
-        >
-          <ArrowUp aria-hidden size={16} />
-        </Button>
-        <Button
-          variant="ghost"
-          className="p-1"
-          aria-label={`${position}: надолу`}
-          disabled={index === count - 1}
-          onClick={() => onMove(index, index + 1)}
-        >
-          <ArrowDown aria-hidden size={16} />
-        </Button>
-        <Button variant="ghost" onClick={() => onRemove(index)}>
-          Премахни
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Switch label="Видим" {...register(`links.${index}.isVisible`)} />
+          <span className="flex-1" />
+          <Button
+            variant="ghost"
+            className="p-1"
+            aria-label={`${position}: нагоре`}
+            disabled={index === 0}
+            onClick={() => onMove(index, index - 1)}
+          >
+            <ArrowUp aria-hidden size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            className="p-1"
+            aria-label={`${position}: надолу`}
+            disabled={index === count - 1}
+            onClick={() => onMove(index, index + 1)}
+          >
+            <ArrowDown aria-hidden size={16} />
+          </Button>
+          <Button variant="ghost" onClick={() => onRemove(index)}>
+            Премахни
+          </Button>
+        </div>
       </div>
     </li>
   );
@@ -125,7 +131,7 @@ export function LinksFields({ form, maxLinks = null }: Props) {
     control,
     name: 'links',
   });
-  // Типът се гледа живо: placeholder-ът на етикета е подразбираният по тип.
+  // Типът се гледа живо: имената на полетата в реда зависят от него.
   const links = useWatch({ control, name: 'links' });
   const listError = errors.links?.root?.message ?? errors.links?.message;
   // Pro → Free оставя повече линкове от тавана и всеки запис се отказва —
@@ -136,7 +142,7 @@ export function LinksFields({ form, maxLinks = null }: Props) {
     // „Добави линк" е винаги активен — лимитът на плана го казва сървърът.
     <FormSection
       title="Линкове"
-      description="Редът тук е редът на страницата. Скритите не се показват."
+      description="Редът тук е редът на страницата. Скритите не се показват. Без надпис се изписва видът — „Телефон“, „Имейл“."
     >
       {fields.length === 0 && (
         <p className="text-text-muted text-sm">Още няма линкове.</p>

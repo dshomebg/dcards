@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
 
@@ -13,22 +13,27 @@ function Harness({ maxLinks }: { readonly maxLinks?: number | null }) {
   return <LinksFields form={form} maxLinks={maxLinks} />;
 }
 
-const valueOf = (label: string) =>
-  screen.getByLabelText<HTMLInputElement>(label).value;
+const row = (index: number) =>
+  within(screen.getByRole('group', { name: `Линк ${index}` }));
+const field = (index: number, label: string) =>
+  row(index).getByLabelText<HTMLInputElement>(label);
+const LABEL = 'Надпис (по желание)';
 
 describe('LinksFields', () => {
   it('renders a row per link with type, label, value and visibility', () => {
     render(<Harness />);
-    expect(screen.getByLabelText<HTMLSelectElement>('Линк 1: тип').value).toBe(
-      'phone',
-    );
-    expect(valueOf('Линк 1: стойност')).toBe('+359881234567');
-    expect(
-      screen.getByLabelText('Линк 1: етикет').getAttribute('placeholder'),
-    ).toBe('Телефон');
-    expect(valueOf('Линк 2: етикет')).toBe('Пиши ми');
+    expect(field(1, 'Вид').value).toBe('phone');
+    expect(field(1, 'Телефонен номер').value).toBe('+359881234567');
+    expect(field(1, LABEL).placeholder).toBe('например Служебен');
+    expect(field(2, LABEL).value).toBe('Пиши ми');
     const switches = screen.getAllByRole<HTMLInputElement>('switch');
     expect(switches.map((s) => s.checked)).toEqual([true, false, true]);
+  });
+
+  it('renames the value field when the type changes', () => {
+    render(<Harness />);
+    fireEvent.change(field(1, 'Вид'), { target: { value: 'website' } });
+    expect(field(1, 'Адрес на сайта').value).toBe('+359881234567');
   });
 
   it('warns above the plan cap and clears once enough rows are removed', () => {
@@ -47,10 +52,10 @@ describe('LinksFields', () => {
   it('adds a row and removes it', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Добави линк' }));
-    expect(screen.getByLabelText('Линк 4: стойност')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Линк 4' })).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Премахни' })[3]!);
-    expect(screen.queryByLabelText('Линк 4: стойност')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Линк 4' })).toBeNull();
   });
 
   it('moves the first row down, swapping the two; edges are disabled', () => {
@@ -65,7 +70,7 @@ describe('LinksFields', () => {
     expect(down3.disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Линк 1: надолу' }));
-    expect(valueOf('Линк 1: стойност')).toBe('ivan@demo.bg');
-    expect(valueOf('Линк 2: стойност')).toBe('+359881234567');
+    expect(field(1, 'Имейл адрес').value).toBe('ivan@demo.bg');
+    expect(field(2, 'Телефонен номер').value).toBe('+359881234567');
   });
 });

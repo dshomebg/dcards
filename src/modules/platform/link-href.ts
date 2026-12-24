@@ -51,8 +51,18 @@ function urlOrHttps(value: string): string | null {
   return url(`https://${value.trim()}`);
 }
 
+/** `facebook.com/firma` без схема е линк, не име — с всеки поддомейн (`m.`, `bg-bg.`). */
+function startsWithHost(value: string, base: string): boolean {
+  const domain = new URL(base).hostname.replace(/^www\./, '');
+  const host = value.trim().toLowerCase().split('/')[0] ?? '';
+  return (
+    value.includes('/') && (host === domain || host.endsWith(`.${domain}`))
+  );
+}
+
 function urlOrHandle(value: string, base: string): string | null {
   if (hasScheme(value)) return url(value);
+  if (startsWithHost(value, base)) return url(`https://${value.trim()}`);
   const name = handle(value);
   return name === '' ? null : `${base}${name}`;
 }
@@ -61,6 +71,24 @@ function phone(value: string): string | null {
   const trimmed = value.trim();
   const number = (trimmed.startsWith('+') ? '+' : '') + digits(trimmed);
   return digits(trimmed) === '' ? null : `tel:${number}`;
+}
+
+// Константа на платформата като `SCAN_TIME_ZONE` — клиентите са в България.
+const DEFAULT_COUNTRY_CODE = '359';
+
+/** WhatsApp и Viber искат код на държавата: `0888…` и `00359…` → `359…`. */
+function internationalDigits(value: string): string {
+  const number = digits(value);
+  if (value.trim().startsWith('+')) return number;
+  if (number.startsWith('00')) return number.slice(2);
+  return number.startsWith('0')
+    ? `${DEFAULT_COUNTRY_CODE}${number.slice(1)}`
+    : number;
+}
+
+function chat(value: string, base: string): string | null {
+  const number = internationalDigits(value);
+  return number === '' ? null : `${base}${number}`;
 }
 
 const BUILDERS: Readonly<
@@ -75,9 +103,8 @@ const BUILDERS: Readonly<
   instagram: (v) => urlOrHandle(v, 'https://www.instagram.com/'),
   tiktok: (v) => urlOrHandle(v, 'https://www.tiktok.com/@'),
   youtube: (v) => urlOrHandle(v, 'https://www.youtube.com/@'),
-  whatsapp: (v) => (digits(v) === '' ? null : `https://wa.me/${digits(v)}`),
-  viber: (v) =>
-    digits(v) === '' ? null : `viber://chat?number=%2B${digits(v)}`,
+  whatsapp: (v) => chat(v, 'https://wa.me/'),
+  viber: (v) => chat(v, 'viber://chat?number=%2B'),
   telegram: (v) => urlOrHandle(v, 'https://t.me/'),
   address: (v) =>
     v.trim() === ''

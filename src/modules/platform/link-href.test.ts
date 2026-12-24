@@ -35,6 +35,43 @@ describe('linkHref — one case per type', () => {
   });
 });
 
+describe('linkHref — social link without a scheme', () => {
+  it.each([
+    ['facebook', 'facebook.com/firma', 'https://facebook.com/firma'],
+    ['facebook', ' m.Facebook.com/firma ', 'https://m.Facebook.com/firma'],
+    ['linkedin', 'linkedin.com/in/ivan', 'https://linkedin.com/in/ivan'],
+    ['tiktok', 'tiktok.com/@firma', 'https://tiktok.com/@firma'],
+    ['telegram', 't.me/firma', 'https://t.me/firma'],
+    // Чужд домейн с прилика не е „нашият" — остава име, както досега.
+    [
+      'facebook',
+      'notfacebook.com/x',
+      'https://www.facebook.com/notfacebook.com/x',
+    ],
+  ] as const)('%s: %s', (type, value, href) => {
+    expect(linkHref(type, value)).toBe(href);
+  });
+});
+
+describe('linkHref — chat numbers get a country code', () => {
+  it.each([
+    '0888 123 456',
+    '+359 888 123 456',
+    '00359 888 123 456',
+    '359888123456',
+  ])('%s', (value) => {
+    expect(linkHref('whatsapp', value)).toBe('https://wa.me/359888123456');
+    expect(linkHref('viber', value)).toBe(
+      'viber://chat?number=%2B359888123456',
+    );
+  });
+
+  it('keeps a foreign number and leaves the plain phone as typed', () => {
+    expect(linkHref('whatsapp', '+49 151 234')).toBe('https://wa.me/49151234');
+    expect(linkHref('phone', '0888 123 456')).toBe('tel:0888123456');
+  });
+});
+
 describe('linkHref — unsafe schemes', () => {
   it.each(['website', 'custom', 'linkedin', 'facebook', 'youtube'] as const)(
     '%s refuses javascript: and data:',

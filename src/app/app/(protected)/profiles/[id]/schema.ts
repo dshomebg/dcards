@@ -16,7 +16,7 @@ const optional = (max: number) => z.string().trim().max(max, TOO_LONG);
 
 export const profileLinkFormSchema = profileLinkInputSchema.extend({
   label: optional(60),
-  value: z.string().trim().min(1, 'Въведи стойност.').max(500, TOO_LONG),
+  value: z.string().trim().min(1, 'Попълни това поле.').max(500, TOO_LONG),
   isVisible: z.boolean(),
 });
 

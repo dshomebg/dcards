@@ -89,6 +89,14 @@ function Avatar({
   );
 }
 
+/** Надпис, който повтаря стойността, не носи нищо — тогава стои видът. */
+function linkTitle(link: PublicProfile['links'][number]): string {
+  const label = link.label?.trim() ?? '';
+  return label === '' || label === link.value.trim()
+    ? LINK_LABELS[link.type]
+    : label;
+}
+
 function LinkRow({ link }: { readonly link: PublicProfile['links'][number] }) {
   const href = linkHref(link.type, link.value);
   if (href === null) return null;
@@ -102,9 +110,7 @@ function LinkRow({ link }: { readonly link: PublicProfile['links'][number] }) {
         className="flex min-h-14 items-center gap-3 rounded-(--radius-card) bg-(--profile-surface) px-4 py-3 text-(--profile-ink) shadow-(--shadow-card)"
       >
         <LinkIcon type={link.type} />
-        <span className="shrink-0 font-medium">
-          {link.label ?? LINK_LABELS[link.type]}
-        </span>
+        <span className="shrink-0 font-medium">{linkTitle(link)}</span>
         <span className="ml-auto truncate pl-2 text-sm text-(--profile-muted)">
           {link.value}
         </span>

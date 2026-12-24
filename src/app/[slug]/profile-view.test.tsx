@@ -196,3 +196,19 @@ describe('ProfileView', () => {
     expect(out).not.toContain('Демо ООД');
   });
 });
+
+describe('ProfileView — link titles', () => {
+  it('shows the type when the label only repeats the value', () => {
+    const out = html(
+      profile({
+        links: [
+          { type: 'phone', label: ' 0895 437 223', value: '0895 437 223' },
+          { type: 'website', label: 'Магазин', value: 'demo.bg' },
+        ],
+      }),
+    );
+    expect(out.split('>0895 437 223<')).toHaveLength(2);
+    expect(out).toContain('>Телефон<');
+    expect(out).toContain('>Магазин<');
+  });
+});
